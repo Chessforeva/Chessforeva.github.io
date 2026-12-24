@@ -1,0 +1,88 @@
+FlutiChess: fix for the scroll glitch on Samsung (Tizen) TV browsers
+Date: 2026-12-24. Confirmed working on the TV.
+
+THE GLITCH
+Pressing OK on the remote over the board showed scroll arrows (up/down).
+A second press hid them and only then could a piece be selected,
+so every square needed two presses.
+
+THE CAUSE (best explanation)
+The TV browser did not treat the game area as something clickable, and/or
+thought the page could be scrolled. The old style even had
+"touch-action: pan-y", which allows vertical scrolling.
+Several changes were made together, so it is not known which single one
+solved it. Keep all of them.
+
+WHAT WAS DONE (all in index.html)
+
+1. The page is exactly one screen, nothing to scroll:
+
+     html, body {
+         position: fixed; top: 0; left: 0;
+         width: 100%; height: 100%;
+         margin: 0; padding: 0;
+         overflow: hidden;
+         overscroll-behavior: none;
+         touch-action: none;
+         user-select: none; -webkit-user-select: none;
+     }
+
+   Do NOT use "touch-action: pan-y", "height: 100vh" with default margins,
+   or "overflow-y: scroll".
+
+2. TV detection by user agent (tizen, smart-tv, webos, etc.), which adds
+   the class "is-tv" to <html>.
+
+3. TV only: the game area looks clickable.
+   - CSS: cursor: pointer !important on html, body, flutter-view,
+     flt-glass-pane.
+   - Script: flutter-view and flt-glass-pane get onclick="void(0)",
+     role="button" and an empty click listener. Flutter creates these
+     elements later, so a MutationObserver waits for them.
+   - Script: document.body.onclick = empty function.
+   - Script: preventDefault() on mousedown.
+
+4. Default browser actions are cancelled with preventDefault() on:
+   wheel, touchmove, contextmenu, selectstart, dragstart, and on keydown
+   for key codes 32-40 (space, page keys, arrows).
+   The listeners use { capture: true, passive: false }.
+   stopPropagation() is NOT used, so Flutter still gets every event.
+
+5. The old hand-made "callMy..." workarounds were removed, both from
+   index.html and from main.dart.js. Do not add them again.
+
+WHAT WAS DONE (flutter_service_worker.js)
+The hashes of index.html (entries "index.html" and "/") and main.dart.js
+were updated, and
+serviceWorkerVersion in index.html was raised, so that browsers load the
+new page instead of the cached one.
+
+IMPORTANT FOR THE NEXT VERSIONS
+
+A. "flutter build web" overwrites index.html, main.dart.js and
+   flutter_service_worker.js in build/web. Put the fix into the SOURCE
+   file web/index.html of your Flutter project.
+   Copy only the <style> block and the scripts for points 2-4 (and the
+   ?tvdebug helper if wanted). Do NOT copy the whole built index.html:
+   keep the source file's own <base href>, service worker version
+   placeholder and Flutter loader code, which the build fills in.
+   With this in the source, the build makes the correct hashes itself and
+   flutter_service_worker.js needs no manual editing.
+
+B. No hand editing of main.dart.js is needed. A fresh build works with
+   the fix as it is.
+
+C. A newer Flutter version may create a different index.html template
+   (flutter_bootstrap.js) or different element names than flutter-view and
+   flt-glass-pane. After upgrading Flutter, test on the TV again.
+
+CHECKLIST AFTER EACH NEW BUILD
+[ ] The fix is present in build/web/index.html
+[ ] The game starts in a desktop browser
+[ ] TV browser cache cleared, or page reloaded twice
+[ ] One OK press selects a piece, no scroll arrows
+
+TROUBLESHOOTING
+Open the site with ?tvdebug at the end of the address. A box on the screen
+shows window size, page size, browser name and the events received.
+The page size should not be larger than the window size.

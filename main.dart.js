@@ -1,4 +1,3 @@
-/* Modified, look callMy */
 
 (function dartProgram(){function copyProperties(a,b){var s=Object.keys(a)
 for(var r=0;r<s.length;r++){var q=s[r]
@@ -578,8 +577,6 @@ ao(a,b){var s=A.f(a,"createElement",[b])
 return s},
 b6(a,b,c,d){
 
-/*callMyAddEventListener*/
-c=callMyAddEventListener(b,c);
 	
 var s="addEventListener"
 if(c!=null)if(d==null)A.f(a,s,[b,c])
@@ -619,8 +616,6 @@ ko(a,b){var s
 $.a52=$.a52+1
 s=A.ao(self.window.document,"canvas");
 
-/*callMyGetCanvas*/
-callMyGetCanvas(s);
 
 if(b!=null)A.iT(s,b)
 if(a!=null)A.iS(s,a)
@@ -631,8 +626,6 @@ iS(a,b){a.height=b
 return b},
 e9(a,b,c){
 
-/*callMyGetCanvas*/
-callMyGetCanvas(a);
 	
 var s,r="getContext"
 if(c==null)return A.f(a,r,[b])
@@ -774,8 +767,6 @@ a0N(a,b){a.width=b
 return b},
 Yq(a,b,c){
 	
-/*callMyGetCanvas*/
-callMyGetCanvas(a);
 	
 var s,r="getContext"
 if(c==null)return A.f(a,r,[b])
@@ -1898,8 +1889,6 @@ q=r!=null?r.value:null}else q=null}else q=null
 return q==null?A.a5q(A.f(A.Ys(self.window,a),"getPropertyValue",["font-size"])):q},
 agU(a,b){var s,r=self.document.createElement("CANVAS");
 
-/*callMyGetCanvas*/
-callMyGetCanvas(r);
 
 if(r==null)return null
 try{A.iT(r,a)
@@ -4619,8 +4608,6 @@ if(Array.isArray(b))s=c==null||c.a===0
 else s=!1
 if(s){ 
 
-/*callMyEventCase*/
-callMyEventCase(b);
 
 
 r=b.length
@@ -18373,8 +18360,6 @@ if(s==null)s=null
 else{s=s.canvasKitBaseUrl
 if(s==null)s=null}
 
-/* [callMyBaseUrlTrap*] */
-s = callMyBaseUrlTrap(s);
 
 return(s==null?"https://www.gstatic.com/flutter-canvaskit/e76c956498841e1ab458577d3892003e553e4f3c/":s)+a},
 $S:64}
@@ -24671,8 +24656,6 @@ else return s},
 Y3(a){var s,r,q=this
 if("transferToImageBitmap" in q.dy&&a){
 
-/*callMyGetCanvas*/
-callMyGetCanvas(q.dy);
 
 q.dy.getContext("webgl2")
 return q.dy.transferToImageBitmap()}else{s=q.fr

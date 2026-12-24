@@ -73,7 +73,7 @@ html.is-tv, html.is-tv body, html.is-tv flutter-view, html.is-tv flt-glass-pane 
 
   <script>
     // The value below is injected by flutter build, do not touch.
-    const serviceWorkerVersion = "3966983216";
+    const serviceWorkerVersion = "3966983217";
   </script>
   <!-- This script adds the flutter initialization JS code -->
   <script src="flutter.js" defer></script>
@@ -147,13 +147,6 @@ html.is-tv, html.is-tv body, html.is-tv flutter-view, html.is-tv flt-glass-pane 
     window.addEventListener('resize', show);
     show();
   })();
-
-  // main.dart.js calls these four functions (your "callMy..." edits).
-  // They must exist. They now pass everything through unchanged.
-  function callMyBaseUrlTrap(s) { return s; }
-  function callMyAddEventListener(type, handler) { return handler; }
-  function callMyGetCanvas(canvas) {}
-  function callMyEventCase(args) {}
 
   function setMyTitle() {
     document.title = 'FlutiChess';

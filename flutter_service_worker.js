@@ -60,9 +60,9 @@ const RESOURCES = {"assets/AssetManifest.bin": "9947e3bd0fa34d598eb42ad568518813
 "icons/fluti_chess_192_maskable.png": "714ef0ea9b6582b9af599dba307becca",
 "icons/fluti_chess_512.png": "61ab4a291db831170b152b154730a031",
 "icons/fluti_chess_512_maskable.png": "46da21e3c7e6c447ab4597c6d019d63b",
-"index.html": "30d4b27f7090d8bf0320172734291bba",
-"/": "30d4b27f7090d8bf0320172734291bba",
-"main.dart.js": "19ba60aeaaa32764c846b1be8d31549b",
+"index.html": "c5b13ce627374470b666fbbbc0ae18ed",
+"/": "c5b13ce627374470b666fbbbc0ae18ed",
+"main.dart.js": "0ff3694a9bcd70f4a3dab750a9a2abcf",
 "manifest.json": "28d3968b065eaf353dfe0937bcf416eb",
 "version.json": "caed76f7a233b7d9ebbc0b833efbd18a"};
 // The application shell files that are downloaded before a service worker can
