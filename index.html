@@ -25,35 +25,35 @@
   <meta name="description" content="Play browser chess made in flutter.">
 
 <style>
-
+/* The page is exactly one screen: there is nothing to scroll. */
 html, body {
-    /* This prevents the TV from triggering 'Pan-Zoom' mode */
-    touch-action: pan-y; 
-    /* This prevents the TV from trying to 'highlight' the whole page as a block */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
     -webkit-user-select: none;
     user-select: none;
-    
-    /* Crucial: Prevent the 'overscroll' glow/bounce that triggers the arrows */
-    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: 0;
 }
 
-/* Re-enable selection only for your links if needed */
-a {
-    touch-action: manipulation;
-    -webkit-user-drag: none;
+flutter-view, flt-glass-pane, canvas {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    outline: 0;
 }
 
-/* This only triggers on TVs */
-body.is-tv-mode {
-    height: 100vh;
-    overflow: hidden !important; /* Force the TV browser to stop scrolling */
-}
-
-/* Create a scrollable area inside the body for TVs */
-body.is-tv-mode .main-content {
-    height: 100vh;
-    overflow-y: scroll;
-    -webkit-overflow-scrolling: touch;
+/* TV only: mark the game surface as clickable, so the remote's OK button
+   is treated as a click and not as "scroll this page". */
+html.is-tv, html.is-tv body, html.is-tv flutter-view, html.is-tv flt-glass-pane {
+    cursor: pointer !important;
 }
 </style>
 
@@ -73,201 +73,109 @@ body.is-tv-mode .main-content {
 
   <script>
     // The value below is injected by flutter build, do not touch.
-    const serviceWorkerVersion = "3966983215";
+    const serviceWorkerVersion = "3966983216";
   </script>
   <!-- This script adds the flutter initialization JS code -->
   <script src="flutter.js" defer></script>
 </head>
 
-<body onload="callMyOnload()">
-
-
-
-<style>
-canvas { -webkit-touch-callout: none; -webkit-user-select: none;
--khtml-user-select: none; -moz-user-select: none;
--ms-user-select: none; user-select: none;
-outline: 0;
-}
-</style>
-
-
+<body>
 
   <script>
-
-window.onload = function() {
+  (function () {
     var ua = navigator.userAgent.toLowerCase();
-    var isTV = /smart-tv|smarttv|googletv|appletv|hbbtv|pov_tv|netcast|webos|tizen|viera|bravia|kylo|puffin/i.test(ua);
+    var isTV = /smart-tv|smarttv|googletv|appletv|hbbtv|netcast|webos|web0s|tizen|viera|bravia/.test(ua);
+    if (isTV) document.documentElement.className += ' is-tv';
 
-    if (isTV) {
-        document.body.classList.add('is-tv-mode');
-        console.log("TV Browser Detected: Applying scroll-fix.");
-    }
-    callMyOnload();
-};
+    var active = { capture: true, passive: false };
+    function cancel(e) { if (e.cancelable) e.preventDefault(); }
 
-// This tells the TV browser that scrolling is handled 
-// by the site, not the TV's helper.
-window.addEventListener('wheel', function(e) {
-    // Logic here
-}, { passive: true });
-
-window.addEventListener('touchstart', function(e) {
-    // Logic here
-}, { passive: true });
-
-
-    window.addEventListener('load', function(ev) {
-      // Download main.dart.js
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) {
-            appRunner.runApp();
-          });
-        }
-      });
+    // No scrolling, context menu, text selection or dragging.
+    // preventDefault only: Flutter still receives every event.
+    ['wheel', 'touchmove', 'contextmenu', 'selectstart', 'dragstart'].forEach(function (type) {
+      document.addEventListener(type, cancel, active);
     });
-//
-//
-// Bunch of hacks to avoid scrolling events or something like that
-// Actually did not work.
-//
 
-// just mouse action cancelled...
-function preventaction( event )
-{
-if(event.preventDefault)
- {
- event.preventDefault();
- }
-else event.returnvalue = false;
-if(typeof(event.stopPropagation)!="undefined") {
-	event.stopPropagation();
-	}
-return false;
-}
+    // Arrow / page keys must not move the page.
+    window.addEventListener('keydown', function (e) {
+      if (e.keyCode >= 32 && e.keyCode <= 40) cancel(e);
+    }, active);
 
+    if (!isTV) return;
 
-// capture and redirect url of canvas canvaskit scripts 
-function callMyBaseUrlTrap(s) {
-	return s;
-}
+    // TV browsers look for a click handler to decide whether something is clickable.
+    function noop() {}
+    function makeClickable() {
+      var list = document.querySelectorAll('flutter-view, flt-glass-pane');
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (el.getAttribute('data-tv-click')) continue;
+        el.setAttribute('data-tv-click', '1');
+        el.setAttribute('onclick', 'void(0)');
+        el.setAttribute('role', 'button');
+        el.addEventListener('click', noop);
+      }
+    }
+    document.body.onclick = noop;
+    new MutationObserver(makeClickable).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('mousedown', cancel, active);
+  })();
 
+  // Test helper: open the site as  .../?tvdebug  to see on the TV screen what happens.
+  (function () {
+    if (location.search.indexOf('tvdebug') < 0) return;
+    var box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;max-width:45%;padding:6px;' +
+      'background:rgba(0,0,0,.8);color:#0f0;font:14px monospace;white-space:pre;pointer-events:none';
+    document.body.appendChild(box);
+    var lines = [];
+    function show() {
+      var d = document.documentElement;
+      box.textContent = 'window ' + window.innerWidth + 'x' + window.innerHeight +
+        '  page ' + d.scrollWidth + 'x' + d.scrollHeight + '\n' + navigator.userAgent.replace(/\) /g, ')\n') +
+        '\n' + lines.join('\n');
+    }
+    ['pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click',
+     'touchstart', 'touchend', 'keydown', 'keyup', 'wheel', 'scroll', 'blur', 'focus'].forEach(function (type) {
+      window.addEventListener(type, function (e) {
+        var name = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : 'window';
+        lines.push(type + ' ' + name + (e.keyCode ? ' key=' + e.keyCode : ''));
+        if (lines.length > 14) lines.shift();
+        show();
+      }, true);
+    });
+    window.addEventListener('resize', show);
+    show();
+  })();
 
-document.addEventListener('contextmenu', preventaction);
+  // main.dart.js calls these four functions (your "callMy..." edits).
+  // They must exist. They now pass everything through unchanged.
+  function callMyBaseUrlTrap(s) { return s; }
+  function callMyAddEventListener(type, handler) { return handler; }
+  function callMyGetCanvas(canvas) {}
+  function callMyEventCase(args) {}
 
-_captured_pointerdown = {};
-_captured_pointerup = {};
-_captured_click = {};
-_captured_scroll = {};
-_captured_wheel = {};
-_captured_keydown = {};
-_captured_keypress = {};
-_captured_keyup = {};
-_captured_popstate = {};
-_captured_blur = {};
-_captured_focus = {};
+  function setMyTitle() {
+    document.title = 'FlutiChess';
+  }
 
-function captured_prevent( event, fu )
-{
-if(event.preventDefault)
-	{
-	event.preventDefault();
-	}
- else event.returnvalue = false;
- if(typeof(event.stopPropagation)!="undefined") {
-	event.stopPropagation();
-	}
- if(typeof(fu)!="undefined") fu(event);
- return false;
-}
- 
-// Currently unsolved capture
- 
-function capturedPointerDown( event ) { return captured_prevent( event, _captured_pointerdown ); }
-function capturedPointerUp( event ) { return captured_prevent( event, _captured_pointerup ); }
-function capturedClick( event ) { return captured_prevent( event, _captured_click ); }
-function capturedScroll( event ) { return captured_prevent( event, _captured_scroll ); }
-function capturedWheel( event ) { return captured_prevent( event, _captured_wheel ); }
-function capturedKeyDown( event ) { return captured_prevent( event, _captured_keydown ); }
-function capturedKeyPress( event ) { return captured_prevent( event, _captured_keypress ); }
-function capturedKeyUp( event ) { return captured_prevent( event, _captured_keyup ); }
-function capturedPopstate( event ) { return captured_prevent( event, _captured_popstate ); }
-function capturedBlur( event ) { return captured_prevent( event, _captured_blur ); }
-function capturedFocus( event ) { return captured_prevent( event, _captured_focus ); }
+  window.addEventListener('load', function () {
+    setMyTitle();
+    setTimeout(setMyTitle, 1000);
+    setTimeout(setMyTitle, 3000);
 
-//_all_events = [];
-
-function callMyAddEventListener(b,c) {
-
-	//_all_events.push(b);
-
-	//"load","error","keydown","keyup","click",
-	//"pointerdown","pointermove","pointerleave","pointerup","pointercancel",
-	//"wheel","popstate","webglcontextlost","webglcontextrestored"
-	
-	if(b=="pointerdown") { _captured_pointerdown = c; return capturedPointerDown; }
-	if(b=="pointerup") { _captured_pointerup = c; return capturedPointerUp; }
-	if(b=="click") { _captured_click = c; return capturedClick; }
-	if(b.indexOf("scroll")>=0) { _captured_scroll = c; return capturedScroll; }
-	if(b=="wheel") { _captured_wheel = c; return capturedWheel; }
-	if(b=="keydown") { _captured_keydown = c; return capturedKeyDown; }
-	if(b=="keypress") { _captured_keypress = c; return capturedKeyPress }
-	if(b=="keyup") { _captured_keyup = c; return capturedKeyUp; }
-	if(b=="popstate") { _captured_popstate = c; return capturedPopstate; }
-	if(b=="blur") { _captured_blur = c; return capturedBlur; }
-	if(b=="focus") { _captured_focus = c; return capturedFocus; }
-	return c;
-}
-
-// capture on body loaded
-function callMyOnload() {
-	SetMyTitle();
-	setTimeout('SetMyTitle()',1000);
-	setTimeout('SetMyTitle()',3000);
-}
-
-function SetMyTitle() {
-	document.title = "FlutiChess";
-}
-
-_CANVAS = {}
-
-function callMyGetCanvas(a) {
-	if(typeof(a.clientWidth)!="undefined" || typeof(a.width)!="undefined") {
-		_CANVAS = a;
-	}
-}
-
-function callMyEventCase(b) {
-
-	if(b.length) {
-		var w = b[0];
-		if( typeof(w.type)=="string") {
-  
-				var event = w;
-				if(event.preventDefault)
-					{
-					event.preventDefault();
-					}
-				event.returnvalue = false;
-
-				if(typeof(event.stopPropagation)!="undefined") {
-					event.stopPropagation();
-				}
-					
-			if(typeof(_CANVAS.clientWidth)!="undefined" || typeof(_CANVAS.width)!="undefined") {
-				_CANVAS.focus();
-				_CANVAS.style.zIndex = 8888;
-			}
-		}
-	}
-}
-
-
+    // Download main.dart.js
+    _flutter.loader.loadEntrypoint({
+      serviceWorker: {
+        serviceWorkerVersion: serviceWorkerVersion,
+      },
+      onEntrypointLoaded: function (engineInitializer) {
+        engineInitializer.initializeEngine().then(function (appRunner) {
+          appRunner.runApp();
+        });
+      }
+    });
+  });
   </script>
 </body>
 </html>
